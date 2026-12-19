@@ -1,5 +1,22 @@
 <resources>
-    <string name="app_name">My Application</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="app_name">FreshMarket</string>
+
+    <!-- Menú de navegación inferior -->
+    <string name="nav_catalogo">Catálogo</string>
+    <string name="nav_carrito">Carrito</string>
+    <string name="nav_pedidos">Pedidos</string>
+    <string name="nav_favoritos">Favoritos</string>
+
+    <!-- Catálogo y Favoritos -->
+    <string name="buscar_producto_hint">Buscar producto…</string>
+    <string name="cat_todas">Todas</string>
+    <string name="btn_anadir">Añadir</string>
+    <string name="reintentar">Reintentar</string>
+    <string name="sin_stock">Agotado</string>
+    <string name="sin_productos">No hay productos disponibles.</string>
+    <string name="sin_favoritos">Aún no tienes productos en favoritos.</string>
+    <string name="error_conexion">No se pudo conectar con el servidor. Puedes seguir consultando tu carrito offline.</string>
+    <string name="anadido_favoritos">Añadido a favoritos</string>
+    <string name="eliminado_favoritos">Eliminado de favoritos</string>
+    <string name="hello_blank_fragment">En construcción</string>
 </resources>
