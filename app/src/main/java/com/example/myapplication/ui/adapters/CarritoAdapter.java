@@ -54,7 +54,9 @@ public class CarritoAdapter extends RecyclerView.Adapter<CarritoAdapter.CarritoV
         holder.tvPrecioUnitario.setText(String.format(localeEs, "%.2f € / ud.", item.getPrecio()));
         holder.tvSubtotal.setText(String.format(localeEs, "Subtotal: %.2f €", item.getSubtotal()));
         holder.tvCantidad.setText(String.valueOf(item.getCantidad()));
-        holder.btnMenos.setEnabled(item.getCantidad() > 1);
+
+        // Si prefieres bloquear en 1, descomenta: holder.btnMenos.setEnabled(item.getCantidad() > 1);
+        holder.btnMenos.setEnabled(true);
 
         Glide.with(holder.itemView.getContext())
                 .load(item.getImagenUrl())
@@ -64,29 +66,28 @@ public class CarritoAdapter extends RecyclerView.Adapter<CarritoAdapter.CarritoV
 
         holder.btnMenos.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
-            if (pos == RecyclerView.NO_POSITION) return;
+            if (pos == RecyclerView.NO_POSITION || listener == null) return;
             ItemCarrito actual = listaCarrito.get(pos);
-            if (actual.getCantidad() > 1 && listener != null) {
-                listener.onCambiarCantidad(actual, actual.getCantidad() - 1);
+            int nuevaCantidad = actual.getCantidad() - 1;
+            if (nuevaCantidad <= 0) {
+                listener.onEliminarItem(actual);
+            } else {
+                listener.onCambiarCantidad(actual, nuevaCantidad);
             }
         });
 
         holder.btnMas.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
-            if (pos == RecyclerView.NO_POSITION) return;
+            if (pos == RecyclerView.NO_POSITION || listener == null) return;
             ItemCarrito actual = listaCarrito.get(pos);
-            if (listener != null) {
-                listener.onCambiarCantidad(actual, actual.getCantidad() + 1);
-            }
+            listener.onCambiarCantidad(actual, actual.getCantidad() + 1);
         });
 
         holder.btnEliminar.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
-            if (pos == RecyclerView.NO_POSITION) return;
+            if (pos == RecyclerView.NO_POSITION || listener == null) return;
             ItemCarrito actual = listaCarrito.get(pos);
-            if (listener != null) {
-                listener.onEliminarItem(actual);
-            }
+            listener.onEliminarItem(actual);
         });
     }
 

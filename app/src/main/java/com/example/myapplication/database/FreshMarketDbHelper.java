@@ -19,8 +19,8 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "freshmarket_local.db";
     private static final int DATABASE_VERSION = 1;
 
-    // Tabla carrito
-    private static final String TABLA_CARRITO = "carrito";
+    // Tabla carrito_local
+    private static final String TABLA_CARRITO = "carrito_local";
     private static final String COL_CARRITO_ID_LOCAL = "id_local";
     private static final String COL_CARRITO_PRODUCTO_ID = "producto_id";
     private static final String COL_CARRITO_NOMBRE = "nombre";
@@ -28,8 +28,8 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
     private static final String COL_CARRITO_CANTIDAD = "cantidad";
     private static final String COL_CARRITO_IMAGEN_URL = "imagen_url";
 
-    // Tabla favoritos
-    private static final String TABLA_FAVORITOS = "favoritos";
+    // Tabla favoritos_local
+    private static final String TABLA_FAVORITOS = "favoritos_local";
     private static final String COL_FAV_PRODUCTO_ID = "producto_id";
     private static final String COL_FAV_NOMBRE = "nombre";
     private static final String COL_FAV_PRECIO = "precio";
@@ -72,70 +72,37 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
 
     // ==================== CARRITO ====================
 
-    public void agregarOActualizarCarrito(int productoId, String nombre, double precio, int cantidad, String imagenUrl) {
-        if (cantidad <= 0) {
-            return;
-        }
+    public void agregarAlCarrito(Producto p, int cantidad) {
+        if (p == null || cantidad <= 0) return;
 
         SQLiteDatabase db = getWritableDatabase();
         try (Cursor cursor = db.query(
                 TABLA_CARRITO,
                 new String[]{COL_CARRITO_CANTIDAD},
                 COL_CARRITO_PRODUCTO_ID + " = ?",
-                new String[]{String.valueOf(productoId)},
+                new String[]{String.valueOf(p.getId())},
                 null, null, null
         )) {
             ContentValues values = new ContentValues();
-            values.put(COL_CARRITO_NOMBRE, nombre);
-            values.put(COL_CARRITO_PRECIO, precio);
-            values.put(COL_CARRITO_IMAGEN_URL, imagenUrl);
+            values.put(COL_CARRITO_NOMBRE, p.getNombre());
+            values.put(COL_CARRITO_PRECIO, p.getPrecio());
+            values.put(COL_CARRITO_IMAGEN_URL, p.getImagenUrl());
 
             if (cursor.moveToFirst()) {
-                int cantidadActual = cursor.getInt(cursor.getColumnIndexOrThrow(COL_CARRITO_CANTIDAD));
-                values.put(COL_CARRITO_CANTIDAD, cantidadActual + cantidad);
+                int actual = cursor.getInt(cursor.getColumnIndexOrThrow(COL_CARRITO_CANTIDAD));
+                values.put(COL_CARRITO_CANTIDAD, actual + cantidad);
                 db.update(
                         TABLA_CARRITO,
                         values,
                         COL_CARRITO_PRODUCTO_ID + " = ?",
-                        new String[]{String.valueOf(productoId)}
+                        new String[]{String.valueOf(p.getId())}
                 );
             } else {
-                values.put(COL_CARRITO_PRODUCTO_ID, productoId);
+                values.put(COL_CARRITO_PRODUCTO_ID, p.getId());
                 values.put(COL_CARRITO_CANTIDAD, cantidad);
                 db.insert(TABLA_CARRITO, null, values);
             }
         }
-    }
-
-    public void actualizarCantidadCarrito(int productoId, int nuevaCantidad) {
-        if (nuevaCantidad <= 0) {
-            eliminarDelCarrito(productoId);
-            return;
-        }
-
-        SQLiteDatabase db = getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COL_CARRITO_CANTIDAD, nuevaCantidad);
-        db.update(
-                TABLA_CARRITO,
-                values,
-                COL_CARRITO_PRODUCTO_ID + " = ?",
-                new String[]{String.valueOf(productoId)}
-        );
-    }
-
-    public void eliminarDelCarrito(int productoId) {
-        SQLiteDatabase db = getWritableDatabase();
-        db.delete(
-                TABLA_CARRITO,
-                COL_CARRITO_PRODUCTO_ID + " = ?",
-                new String[]{String.valueOf(productoId)}
-        );
-    }
-
-    public void vaciarCarrito() {
-        SQLiteDatabase db = getWritableDatabase();
-        db.delete(TABLA_CARRITO, null, null);
     }
 
     public List<ItemCarrito> obtenerCarrito() {
@@ -162,17 +129,44 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
         return lista;
     }
 
+    public void actualizarCantidadCarrito(int productoId, int nuevaCantidad) {
+        if (nuevaCantidad <= 0) {
+            eliminarDelCarrito(productoId);
+            return;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_CARRITO_CANTIDAD, nuevaCantidad);
+        db.update(
+                TABLA_CARRITO,
+                values,
+                COL_CARRITO_PRODUCTO_ID + " = ?",
+                new String[]{String.valueOf(productoId)}
+        );
+    }
+
+    public void eliminarDelCarrito(int productoId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(
+                TABLA_CARRITO,
+                COL_CARRITO_PRODUCTO_ID + " = ?",
+                new String[]{String.valueOf(productoId)}
+        );
+    }
+
+    public void vaciarCarrito() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(TABLA_CARRITO, null, null);
+    }
+
     public int obtenerTotalArticulosCarrito() {
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor cursor = db.rawQuery(
                 "SELECT COALESCE(SUM(" + COL_CARRITO_CANTIDAD + "), 0) FROM " + TABLA_CARRITO,
                 null
         )) {
-            if (cursor.moveToFirst()) {
-                return cursor.getInt(0);
-            }
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
         }
-        return 0;
     }
 
     public double obtenerTotalPrecioCarrito() {
@@ -181,25 +175,26 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
                 "SELECT COALESCE(SUM(" + COL_CARRITO_PRECIO + " * " + COL_CARRITO_CANTIDAD + "), 0) FROM " + TABLA_CARRITO,
                 null
         )) {
-            if (cursor.moveToFirst()) {
-                return cursor.getDouble(0);
-            }
+            return cursor.moveToFirst() ? cursor.getDouble(0) : 0.0;
         }
-        return 0.0;
     }
 
     // ==================== FAVORITOS ====================
 
-    public void agregarFavorito(int productoId, String nombre, double precio, String categoria, String imagenUrl) {
-        SQLiteDatabase db = getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COL_FAV_PRODUCTO_ID, productoId);
-        values.put(COL_FAV_NOMBRE, nombre);
-        values.put(COL_FAV_PRECIO, precio);
-        values.put(COL_FAV_CATEGORIA, categoria);
-        values.put(COL_FAV_IMAGEN_URL, imagenUrl);
-
-        db.insertWithOnConflict(TABLA_FAVORITOS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    public void alternarFavorito(Producto p) {
+        if (p == null) return;
+        if (esFavorito(p.getId())) {
+            eliminarFavorito(p.getId());
+        } else {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues values = new ContentValues();
+            values.put(COL_FAV_PRODUCTO_ID, p.getId());
+            values.put(COL_FAV_NOMBRE, p.getNombre());
+            values.put(COL_FAV_PRECIO, p.getPrecio());
+            values.put(COL_FAV_CATEGORIA, p.getCategoria());
+            values.put(COL_FAV_IMAGEN_URL, p.getImagenUrl());
+            db.insertWithOnConflict(TABLA_FAVORITOS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        }
     }
 
     public void eliminarFavorito(int productoId) {
@@ -255,8 +250,15 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
                 String categoria = cursor.getString(cursor.getColumnIndexOrThrow(COL_FAV_CATEGORIA));
                 String imagenUrl = cursor.getString(cursor.getColumnIndexOrThrow(COL_FAV_IMAGEN_URL));
 
-                // La tabla favoritos no guarda descripción ni stock
-                lista.add(new Producto(id, nombre, "", categoria, precio, 1, imagenUrl));
+                Producto p = new Producto();
+                p.setId(id);
+                p.setNombre(nombre);
+                p.setDescripcion("");
+                p.setCategoria(categoria);
+                p.setPrecio(precio);
+                p.setStock(1);
+                p.setImagenUrl(imagenUrl);
+                lista.add(p);
             }
         }
         return lista;
