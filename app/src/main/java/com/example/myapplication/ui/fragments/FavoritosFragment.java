@@ -38,7 +38,7 @@ public class FavoritosFragment extends Fragment implements ProductoAdapter.OnPro
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        recyclerFavoritos = view.findViewById(R.id.recycler_favoritos);
+        recyclerFavoritos = view.findViewById(R.id.rv_favoritos);
         tvFavoritosVacio = view.findViewById(R.id.tv_favoritos_vacio);
 
         dbHelper = new FreshMarketDbHelper(requireContext());

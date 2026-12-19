@@ -263,4 +263,27 @@ public class FreshMarketDbHelper extends SQLiteOpenHelper {
         }
         return lista;
     }
+
+    // ==================== PUENTES COMPATIBILIDAD ====================
+
+    public void agregarOActualizarCarrito(int productoId, String nombre, double precio, int cantidad, String imagenUrl) {
+        Producto p = new Producto();
+        p.setId(productoId);
+        p.setNombre(nombre);
+        p.setPrecio(precio);
+        p.setImagenUrl(imagenUrl);
+        agregarAlCarrito(p, cantidad);
+    }
+
+    public void agregarFavorito(int productoId, String nombre, double precio, String categoria, String imagenUrl) {
+        Producto p = new Producto();
+        p.setId(productoId);
+        p.setNombre(nombre);
+        p.setPrecio(precio);
+        p.setCategoria(categoria);
+        p.setImagenUrl(imagenUrl);
+        if (!esFavorito(productoId)) {
+            alternarFavorito(p);
+        }
+    }
 }
